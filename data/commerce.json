@@ -169,6 +169,66 @@
       "max_discount": null,
       "amount": null,
       "hidden": true
+    },
+    {
+      "code": "ARUN20",
+      "percent": 20,
+      "min_items": 1,
+      "max_uses": null,
+      "stack_with_bundles": true,
+      "max_discount": null,
+      "amount": null,
+      "hidden": true
+    },
+    {
+      "code": "MARIYA20",
+      "percent": 20,
+      "min_items": 1,
+      "max_uses": null,
+      "stack_with_bundles": true,
+      "max_discount": null,
+      "amount": null,
+      "hidden": true
+    },
+    {
+      "code": "ANAGHA20",
+      "percent": 20,
+      "min_items": 1,
+      "max_uses": null,
+      "stack_with_bundles": true,
+      "max_discount": null,
+      "amount": null,
+      "hidden": true
+    },
+    {
+      "code": "NIVED20",
+      "percent": 20,
+      "min_items": 1,
+      "max_uses": null,
+      "stack_with_bundles": true,
+      "max_discount": null,
+      "amount": null,
+      "hidden": true
+    },
+    {
+      "code": "NANDU20",
+      "percent": 20,
+      "min_items": 1,
+      "max_uses": null,
+      "stack_with_bundles": true,
+      "max_discount": null,
+      "amount": null,
+      "hidden": true
+    },
+    {
+      "code": "JOSNA20",
+      "percent": 20,
+      "min_items": 1,
+      "max_uses": null,
+      "stack_with_bundles": true,
+      "max_discount": null,
+      "amount": null,
+      "hidden": true
     }
   ],
   "referral": {
