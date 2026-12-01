@@ -22,7 +22,7 @@
     {
       "name": "WINTER SALE",
       "badge": "",
-      "enabled": false,
+      "enabled": true,
       "start": "2026-12-01",
       "end": "2026-12-30",
       "show_upcoming": true,
