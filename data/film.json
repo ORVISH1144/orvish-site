@@ -23,7 +23,7 @@
   "box_color": "#f0a035",
   "box_logo_color": "#2a1f14",
   "products": [],
-  "show_out_of_stock": true,
+  "show_out_of_stock": false,
   "out_of_stock_label": "Sold out",
   "hero_product": "",
   "search_word": "Oud",
