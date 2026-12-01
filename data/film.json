@@ -20,8 +20,10 @@
   "icon": "/images/film/orvish-icon.png",
   "icon_color": "#f3cf45",
   "wordmark": "/images/film/orvish-wordmark.png",
+  "box_color": "#f0a035",
+  "box_logo_color": "#2a1f14",
   "products": [],
-  "show_out_of_stock": false,
+  "show_out_of_stock": true,
   "out_of_stock_label": "Sold out",
   "hero_product": "",
   "search_word": "Oud",
@@ -38,7 +40,5 @@
   "show_trust_points": true,
   "button_label": "Shop now",
   "button_link": "/shop",
-  "tap_link": "",
-  "box_color": "#f0a035",
-  "box_logo_color": "#2a1f14"
+  "tap_link": ""
 }
