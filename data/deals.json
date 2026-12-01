@@ -18,6 +18,22 @@
         "bristol-zenith-edp-50ml"
       ],
       "description": ""
+    },
+    {
+      "name": "WINTER SALE",
+      "badge": "",
+      "enabled": false,
+      "start": "2026-12-01",
+      "end": "2026-12-30",
+      "show_upcoming": true,
+      "percent_off": 0,
+      "all_products": false,
+      "products": [
+        "bristol-zest-edp-50ml",
+        "bristol-zenith-edp-50ml",
+        "cristiano-ronaldo-cr7-for-men-edt-100ml"
+      ],
+      "description": ""
     }
   ]
 }
