@@ -65,6 +65,18 @@ for d in glob.glob('p/*'):
     if os.path.isdir(d) and os.path.basename(d) not in keep: shutil.rmtree(d)
 # plain links to every product inside the home and shop pages, so search engines find them without running the page script
 links = '<noscript><ul>' + ''.join(f'<li><a href="/p/{quote(p["id"])}/">{esc(p["title"])}</a></li>' for p in shown) + '</ul></noscript>'
+# the home page starts downloading its first banner photo straight away (before the page script has run)
+try:
+    hs = (json.load(open('data/home.json', encoding='utf8')).get('slides') or [{}])[0].get('image') or ''
+    mh = re.match(r'^/images/uploads/([^/?#]+)\.(png|jpe?g|webp)$', hs, re.I); hp = ''
+    if mh:
+        sl = re.sub(r'[^a-z0-9]+', '-', unquote(mh.group(1)).lower()).strip('-')
+        if os.path.exists(f'images/opt/{sl}-1200.webp'):
+            hp = f'<link rel="preload" as="image" href="/images/opt/{sl}-1200.webp" imagesrcset="/images/opt/{sl}-600.webp 600w, /images/opt/{sl}-800.webp 800w, /images/opt/{sl}-1200.webp 1200w" imagesizes="100vw" fetchpriority="high">'
+    t = open('index.html', encoding='utf8').read()
+    if '<!--hero-->' not in t: t = t.replace('<link rel="canonical"', '<!--hero--><!--/hero--><link rel="canonical"', 1)
+    open('index.html', 'w', encoding='utf8').write(re.sub(r'<!--hero-->.*?<!--/hero-->', lambda m: '<!--hero-->' + hp + '<!--/hero-->', t, flags=re.S))
+except Exception as e: print('hero preload skipped:', e)
 for f in ('index.html', 'shop.html'):
     t = open(f, encoding='utf8').read(); assert '<!--plinks-->' in t, f + ' lost its <!--plinks--> marker'
     open(f, 'w', encoding='utf8').write(re.sub(r'<!--plinks-->.*?<!--/plinks-->', lambda m: '<!--plinks-->' + links + '<!--/plinks-->', t, flags=re.S))

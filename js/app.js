@@ -51,7 +51,11 @@
     r.setProperty('--logo-h', (S.logo_height || 38) + 'px');
     if (S.favicon) { var f = document.createElement('link'); f.rel = 'icon'; f.href = S.favicon; document.head.appendChild(f); }
   }
-  function logoHTML() { return S.logo ? '<img class="logo-img" src="' + esc(S.logo) + '" alt="' + esc(S.store_name) + '">' : esc(S.store_name || 'ORVISH'); }
+  var HOVER = !!(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches);
+  if (HOVER) document.addEventListener('mouseover', function (e) { var a = e.target.closest && e.target.closest('a'); var h = a && a.querySelector('img[data-hov]'); if (h) { h.src = h.dataset.hov; h.removeAttribute('data-hov'); } });
+  /* photos, fonts and the page script stay on the phone after the first visit (sw.js) */
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !/^\/admin/.test(location.pathname)) addEventListener('load', function () { setTimeout(function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }, 1500); });
+  function logoHTML() { return S.logo ? '<img class="logo-img" ' + oa(S.logo, 600, '200px', [400, 600]) + ' alt="' + esc(S.store_name) + '">' : esc(S.store_name || 'ORVISH'); }
   function waLink(txt) { var n = String(S.whatsapp_number || '').replace(/\D/g, ''); return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(txt || 'Hi, I need help with an order') : ''; }
 
   /* markdown (small subset) */
@@ -775,7 +779,7 @@
   function cardHTML(p) {
     var sale = pct(p), so = !inStock(p), href = '' + purl(p.id), multi = vs(p);
     return '<div class="card"><a class="img" href="' + href + '">' + (so ? '' : sale ? '<span class="badge">' + sale + '% off</span>' : (p.badge ? '<span class="badge">' + esc(p.badge) + '</span>' : '')) + (!so && p._deal ? '<span class="badge deal">' + esc(p._deal.badge) + '</span>' : '') + (p.best_seller && !so && !p._deal ? '<span class="badge l">Best seller</span>' : '') +
-      '<img loading="lazy" ' + oa(p.images[0], 400, '(max-width:820px) 50vw, 25vw', [400, 800]) + ' alt="' + esc(p.title) + '">' + (p.images[1] ? '<img class="alt" loading="lazy" ' + oa(p.images[1], 400, '(max-width:820px) 50vw, 25vw', [400, 800]) + ' alt="">' : '') + '</a>' +
+      '<img loading="lazy" ' + oa(p.images[0], 400, '(max-width:820px) 50vw, 25vw', [400, 600, 800]) + ' alt="' + esc(p.title) + '">' + (p.images[1] && HOVER ? '<img class="alt" alt="" data-hov="' + esc(oi(p.images[1], 600)) + '">' : '') + '</a>' +
       '<div class="meta">' + ((p.notes || []).length ? '<div class="tags">' + p.notes.slice(0, 3).map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</div>' : '') +
       (p.brand ? '<div class="brand">' + esc(p.brand) + '</div>' : '') + '<h5><a href="' + href + '">' + esc(p.title) + '</a></h5><div class="rating" data-pid="' + esc(p.id) + '">' + ratingHTML(p.id) + '</div><div class="price">' + (multi ? '<small>From </small>' : '') + money(p.price) + (sale ? '<s>' + money(p.compare_at_price) + '</s>' : '') + '</div>' +
       (so ? notifyBtn(p, 'block') : multi ? '<a class="btn block" href="' + href + '">Choose options</a>' : '<button class="btn block" data-add="' + esc(p.id) + '">' + ico('bag') + 'Add to cart</button>') + '</div></div>';
@@ -1158,11 +1162,13 @@
     if (!(S.firebase_config && S.firebase_config.apiKey)) { el.innerHTML = '<h1>My account</h1><p class="sub">Customer accounts are not switched on yet. You can still <a class="link" href="/track">track an order</a> with your order ID and phone number.</p>'; return; }
     /* show something at once: the login form for a visitor who was not logged in last time, otherwise a light skeleton; the real state replaces it when the login system is ready */
     var shown = '', known = store.get('orvish_acct', 0);
-    if (known) { var sn = (saved('name') || '').trim().split(' ')[0]; el.classList.add('wide'); el.innerHTML = '<div class="acct-head"><div class="av">' + esc((sn || 'O').charAt(0).toUpperCase()) + '</div><div class="who"><h1>' + (sn ? 'Hello, ' + esc(sn) : 'My account') + '</h1><p>&nbsp;</p></div></div><p class="msg">Loading your orders…</p>'; shown = 'wait'; }
+    var snap = null; try { snap = JSON.parse(localStorage.getItem('orvish_acct_snap') || 'null'); } catch (e) {}
+    if (known && snap && snap.h) { el.classList.add('wide'); el.innerHTML = snap.h; el.classList.add('snap'); shown = 'wait'; }
+    else if (known) { var sn = (saved('name') || '').trim().split(' ')[0]; el.classList.add('wide'); el.innerHTML = '<div class="acct-head"><div class="av">' + esc((sn || 'O').charAt(0).toUpperCase()) + '</div><div class="who"><h1>' + (sn ? 'Hello, ' + esc(sn) : 'My account') + '</h1><p>&nbsp;</p></div></div><p class="msg">Loading your orders…</p>'; shown = 'wait'; }
     else { loginForm(); shown = 'login'; }
     fbReady().then(function (f) {
-      if (!f) { el.innerHTML = '<p class="msg err">Could not load accounts. Please refresh.</p>'; return; }
-      f.auth.onAuthStateChanged(function (u) { store.set('orvish_acct', u ? 1 : 0); var nn = store.get('orvish_notify_next', null); if (u && nn && Date.now() - nn.t < 3600000 && nn.back) { location.href = nn.back; return; } var back = store.get('orvish_after_login', 0); if (u && back && Date.now() - back < 3600000 && cart.length) { store.set('orvish_after_login', 0); location.href = '/shop?checkout=1'; return; } if (u && back) store.set('orvish_after_login', 0); if (u) { shown = 'dash'; dash(u); } else if (shown !== 'login') { shown = 'login'; loginForm(); } else { shown = 'login'; } });
+      if (!f) { el.classList.remove('snap'); el.innerHTML = '<p class="msg err">Could not load accounts. Please refresh.</p>'; return; }
+      f.auth.onAuthStateChanged(function (u) { store.set('orvish_acct', u ? 1 : 0); if (!u) { try { localStorage.removeItem('orvish_acct_snap'); } catch (e) {} el.classList.remove('snap'); } var nn = store.get('orvish_notify_next', null); if (u && nn && Date.now() - nn.t < 3600000 && nn.back) { location.href = nn.back; return; } var back = store.get('orvish_after_login', 0); if (u && back && Date.now() - back < 3600000 && cart.length) { store.set('orvish_after_login', 0); location.href = '/shop?checkout=1'; return; } if (u && back) store.set('orvish_after_login', 0); if (u) { shown = 'dash'; dash(u); } else if (shown !== 'login') { shown = 'login'; loginForm(); } else { shown = 'login'; } });
     });
     function W(fn) { return fbReady().then(function (f) { if (f) return fn(f); }); }
     function err(e) { var m = (e && e.code) || ''; return /wrong-password|invalid-credential|user-not-found/.test(m) ? 'Wrong email or password.' : /email-already/.test(m) ? 'An account with this email already exists. Please log in.' : /weak-password/.test(m) ? 'Password must be at least 6 characters.' : /popup/.test(m) ? 'Sign-in window was closed.' : /invalid-phone/.test(m) ? 'Please enter a valid mobile number with country code, e.g. +91 98765 43210.' : /invalid-verification-code|code-expired/.test(m) ? 'That code is wrong or expired. Please try again.' : /too-many-requests|quota/.test(m) ? 'Too many SMS codes requested. Please try again later or log in with email or Google.' : /operation-not-allowed|billing/.test(m) ? 'Phone login is not available right now. Please use email or Google.' : /unauthorized-domain/.test(m) ? 'This website address is not allowed yet in Firebase settings.' : (e && e.message) || 'Something went wrong.'; }
@@ -1210,7 +1216,7 @@
       var nm = u.displayName || saved('name') || '', first = nm.trim().split(' ')[0];
       el.innerHTML = '<div class="acct-head"><div class="av">' + esc((nm || u.email || 'O').trim().charAt(0).toUpperCase()) + '</div><div class="who"><h1>' + (first ? 'Hello, ' + esc(first) : 'My account') + '</h1><p>' + esc([u.email, u.phoneNumber].filter(Boolean).join(' · ')) + '</p></div><button class="btn secondary" id="lo">Log out</button></div>' +
         '<div class="acct-tabs"><button class="on" data-tab="orders">My orders</button><button data-tab="details">Address &amp; details</button>' + (S.referral && S.referral.enabled ? '<button data-tab="refer">Refer &amp; earn</button>' : '') + '</div><div id="tab-orders"><p class="msg">Loading your orders…</p></div><div id="tab-details" hidden></div><div id="tab-refer" hidden>' + (refHTML(saved('phone') || u.phoneNumber || '') || '<div class="refbox"><b>Your referral code</b><p>Save your phone number in Address &amp; details and your personal code appears here.</p></div>') + '</div>';
-      $('#lo').onclick = function () { el.classList.remove('wide'); FB.auth.signOut(); };
+      $('#lo').onclick = function () { el.classList.remove('wide'); try { localStorage.removeItem('orvish_acct_snap'); } catch (e) {} FB.auth.signOut(); };
       $$('.acct-tabs button', el).forEach(function (b) { b.onclick = function () { $$('.acct-tabs button', el).forEach(function (x) { x.classList.toggle('on', x === b); }); $('#tab-orders').hidden = b.dataset.tab !== 'orders'; $('#tab-details').hidden = b.dataset.tab !== 'details'; if ($('#tab-refer')) $('#tab-refer').hidden = b.dataset.tab !== 'refer'; }; });
       /* saved address and contact details */
       function drawDetails() {
@@ -1239,7 +1245,8 @@
       function paint(c, x, d) {
         var v = Object.assign({}, x, d && d.found ? d : { loading: !d }, { ph: x.phone, created: x.created });
         if (x.items_detail && x.items_detail.length) v.items_json = x.items_detail;
-        c.innerHTML = orderCard(v);
+        c.innerHTML = orderCard(v); el.classList.remove('snap');
+        clearTimeout(paint.t); paint.t = setTimeout(function () { try { localStorage.setItem('orvish_acct_snap', JSON.stringify({ u: u.uid, h: el.innerHTML.length < 200000 ? el.innerHTML : '' })); } catch (e) {} }, 400);
         if (d && d.found) returnBox($('.ret', c), x.order_id, x.phone, d, function () { d.order_status = 'Return requested'; d.can_return = false; mem.status[x.order_id] = d; store.set(ck, mem); paint(c, x, d); });
       }
       function show(o) {
