@@ -25,7 +25,11 @@ for p in shown:
     imgs = [absu(i) for i in (p.get('images') or [])] or [SITE + '/images/share.jpg']
     # the link preview picture (WhatsApp, stories, Google): a small 1200 x 630 JPEG made by optimize_images.py, else the first photo
     og = f'{SITE}/images/share/{quote(pid)}.jpg' if os.path.exists(f'images/share/{pid}.jpg') else imgs[0]
-    ogm = (f'<meta property="og:image" content="{esc(og)}"><meta property="og:image:secure_url" content="{esc(og)}">' + ('<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' if og.endswith('.jpg') else '')
+    if og.endswith('.jpg') and '/images/share/' in og:
+        try:
+            import hashlib; og += '?v=' + hashlib.md5(open(f'images/share/{pid}.jpg', 'rb').read()).hexdigest()[:8]
+        except Exception: pass
+    ogm = (f'<meta property="og:image" content="{esc(og)}"><meta property="og:image:secure_url" content="{esc(og)}">' + ('<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' if '.jpg' in og else '')
            + f'<meta property="og:image:alt" content="{esc(p["title"])}"><meta name="twitter:image" content="{esc(og)}">')
     brand = p.get('brand') or ''; price = p.get('price') or 0; notes = ', '.join(p.get('notes') or [])
     title = clip(f"{p['title']} | Buy Online – ORVISH", 70)
@@ -65,6 +69,17 @@ for d in glob.glob('p/*'):
     if os.path.isdir(d) and os.path.basename(d) not in keep: shutil.rmtree(d)
 # plain links to every product inside the home and shop pages, so search engines find them without running the page script
 links = '<noscript><ul>' + ''.join(f'<li><a href="/p/{quote(p["id"])}/">{esc(p["title"])}</a></li>' for p in shown) + '</ul></noscript>'
+# link previews (WhatsApp, Facebook): the picture address carries a short fingerprint of the picture, so when it changes
+# WhatsApp fetches it fresh instead of reusing an old (or missing) copy it saved under the same address
+import hashlib
+def fp(path):
+    try: return hashlib.md5(open(path, 'rb').read()).hexdigest()[:8]
+    except Exception: return ''
+hb = fp('images/share/banner.jpg')
+if hb:
+    for f in ('index.html', 'shop.html'):
+        t = open(f, encoding='utf8').read()
+        open(f, 'w', encoding='utf8').write(re.sub(r'(https://www\.orvish\.com/images/share/banner\.jpg)(\?v=[0-9a-f]+)?', lambda m: m.group(1) + '?v=' + hb, t))
 # the home page starts downloading its first banner photo straight away (before the page script has run)
 try:
     hs = (json.load(open('data/home.json', encoding='utf8')).get('slides') or [{}])[0].get('image') or ''
