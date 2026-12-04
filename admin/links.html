@@ -31,8 +31,10 @@ function slug(t){return String(t||'').trim().toLowerCase().replace(/[^a-z0-9]+/g
 function recent(){try{return JSON.parse(localStorage.getItem('orvish_by')||'[]')}catch(e){return[]}}
 function remember(n){if(!n)return;var r=recent().filter(function(x){return x!==n});r.unshift(n);try{localStorage.setItem('orvish_by',JSON.stringify(r.slice(0,12)))}catch(e){}}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function code(t){var k='orvish',o='';for(var i=0;i<t.length;i++)o+=('0'+(t.charCodeAt(i)^k.charCodeAt(i%k.length)).toString(36)).slice(-2);return o}
-function link(path){var q=[];if(cur)q.push('s='+cur);if(by)q.push('r='+code(by));return 'https://www.orvish.com'+path+(q.length?'?'+q.join('&'):'')}
+var PL=['','ws','wa','wg','is','ib','ig','fs','fb','yt','em','sms','qr'],AB='-0123456789abcdefghijklmnopqrstuvwxyz';
+// name + place packed into one short code (orvish.com/...?r=code); app.js unpacks it
+function code(t,w){var n=0n;for(var i=0;i<t.length;i++)n=n*38n+BigInt(AB.indexOf(t[i])+1);n=n*13n+BigInt(Math.max(0,PL.indexOf(w)));var x=n.toString(36),c=0;for(var j=0;j<x.length;j++)c+=x.charCodeAt(j);return (x+(c%36).toString(36)).split('').reverse().join('')}
+function link(path){var q=[];if(by)q.push('r='+code(by,cur));else if(cur)q.push('s='+cur);return 'https://www.orvish.com'+path+(q.length?'?'+q.join('&'):'')}
 function img(p){var i=(p.images||[])[0]||'';return typeof i==='object'?(i.image||''):i}
 function draw(){
   var rc=recent();$('#recent').innerHTML=rc.length?'<span>Recent:</span>'+rc.map(function(n){return '<button data-by="'+esc(n)+'"'+(n===by?' class="on"':'')+'>'+esc(n)+'</button>'}).join(''):'';

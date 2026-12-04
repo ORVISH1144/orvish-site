@@ -10,12 +10,18 @@
   /* share links: ?r=<code> carries the influencer / campaign name in a coded form (made on the admin Share links page), so the
      name is not readable in the link. The codes (s, r, by) are read once and then taken out of the address bar. */
   (function () {
-    var r = String(qs.get('r') || '');
-    if (/^[0-9a-z]{2,60}$/.test(r) && r.length % 2 === 0 && !qs.get('by')) {
-      var k = 'orvish', t = '';
-      for (var i = 0; i < r.length; i += 2) t += String.fromCharCode(parseInt(r.substr(i, 2), 36) ^ k.charCodeAt((i / 2) % k.length));
-      if (/^[a-z0-9-]{1,30}$/.test(t)) qs.set('by', t);
-    }
+    var r = String(qs.get('r') || '').toLowerCase();
+    if (/^[0-9a-z]{2,40}$/.test(r) && !qs.get('by') && window.BigInt) try {
+      var x = r.split('').reverse().join(''), ck = x.slice(-1), b = x.slice(0, -1), c = 0, n = BigInt(0), A = '-0123456789abcdefghijklmnopqrstuvwxyz', t = '';
+      for (var i = 0; i < b.length; i++) c += b.charCodeAt(i);
+      if ((c % 36).toString(36) === ck) {
+        for (var j = 0; j < b.length; j++) n = n * BigInt(36) + BigInt(parseInt(b[j], 36));
+        var pl = Number(n % BigInt(13)); n = n / BigInt(13);
+        while (n > 0) { var d = Number(n % BigInt(38)); if (!d) { t = ''; break; } t = A[d - 1] + t; n = n / BigInt(38); }
+        var P = ['', 'ws', 'wa', 'wg', 'is', 'ib', 'ig', 'fs', 'fb', 'yt', 'em', 'sms', 'qr'];
+        if (/^[a-z0-9-]{1,30}$/.test(t)) { qs.set('by', t); if (pl && !qs.get('s')) qs.set('s', P[pl]); }
+      }
+    } catch (e) {}
     if (qs.get('s') || qs.get('r') || qs.get('by')) try {
       var u = new URL(location.href); ['s', 'r', 'by'].forEach(function (x) { u.searchParams.delete(x); });
       history.replaceState(history.state, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash);
