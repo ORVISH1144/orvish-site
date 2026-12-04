@@ -20,7 +20,7 @@ h1{margin:0 0 4px;font:600 24px Georgia,serif;color:var(--green)}p.sub{margin:0 
 .recent{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.recent span{font-size:12px;color:var(--mute)}.recent button{font:600 12px system-ui,Arial,sans-serif;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:#faf8f3;cursor:pointer}.recent button.on{background:var(--gold);border-color:var(--gold);color:#fff}
 </style></head>
 <body><div class="wrap"><h1>Share links</h1><p class="sub">Pick where you will post, then copy the link. Visits and orders from that link show the right source (for example "WhatsApp status") in the Traffic Log, the Orders sheet and Live traffic.</p>
-<div class="who"><label for="by">Influencer, partner or campaign name <small>(optional)</small></label><input id="by" placeholder="e.g. Rahul, Kochi Fashion Club, Diwali reel" maxlength="30" autocomplete="off"><div class="recent" id="recent"></div><p class="hint" id="byhint">Type a name to make links for that person. Their visits and orders show this name in the Traffic Log, the Orders sheet and Live traffic.</p></div>
+<div class="who"><label for="by">Influencer, partner or campaign name <small>(optional)</small></label><input id="by" placeholder="e.g. Rahul, Kochi Fashion Club, Diwali reel" maxlength="30" autocomplete="off"><div class="recent" id="recent"></div><p class="hint" id="byhint">Type a name to make links for that person. Their visits and orders show this name in the Traffic Log, the Orders sheet and Live traffic. The name is hidden in the link as a short code.</p></div>
 <div class="where" id="where"></div><div class="list" id="list"><p>Loading products…</p></div>
 <p class="note">Links you share without these codes are still recognised when they are opened inside Instagram, Facebook and most other apps. WhatsApp hides where a link came from, so for WhatsApp always use a link from this page.</p></div>
 <script>
@@ -31,7 +31,8 @@ function slug(t){return String(t||'').trim().toLowerCase().replace(/[^a-z0-9]+/g
 function recent(){try{return JSON.parse(localStorage.getItem('orvish_by')||'[]')}catch(e){return[]}}
 function remember(n){if(!n)return;var r=recent().filter(function(x){return x!==n});r.unshift(n);try{localStorage.setItem('orvish_by',JSON.stringify(r.slice(0,12)))}catch(e){}}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function link(path){var q=[];if(cur)q.push('s='+cur);if(by)q.push('by='+by);return 'https://www.orvish.com'+path+(q.length?'?'+q.join('&'):'')}
+function code(t){var k='orvish',o='';for(var i=0;i<t.length;i++)o+=('0'+(t.charCodeAt(i)^k.charCodeAt(i%k.length)).toString(36)).slice(-2);return o}
+function link(path){var q=[];if(cur)q.push('s='+cur);if(by)q.push('r='+code(by));return 'https://www.orvish.com'+path+(q.length?'?'+q.join('&'):'')}
 function img(p){var i=(p.images||[])[0]||'';return typeof i==='object'?(i.image||''):i}
 function draw(){
   var rc=recent();$('#recent').innerHTML=rc.length?'<span>Recent:</span>'+rc.map(function(n){return '<button data-by="'+esc(n)+'"'+(n===by?' class="on"':'')+'>'+esc(n)+'</button>'}).join(''):'';

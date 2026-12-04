@@ -7,6 +7,20 @@
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var money = function (n) { return (S.currency_symbol || '₹') + Number(n).toLocaleString('en-IN', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
   var qs = new URLSearchParams(location.search);
+  /* share links: ?r=<code> carries the influencer / campaign name in a coded form (made on the admin Share links page), so the
+     name is not readable in the link. The codes (s, r, by) are read once and then taken out of the address bar. */
+  (function () {
+    var r = String(qs.get('r') || '');
+    if (/^[0-9a-z]{2,60}$/.test(r) && r.length % 2 === 0 && !qs.get('by')) {
+      var k = 'orvish', t = '';
+      for (var i = 0; i < r.length; i += 2) t += String.fromCharCode(parseInt(r.substr(i, 2), 36) ^ k.charCodeAt((i / 2) % k.length));
+      if (/^[a-z0-9-]{1,30}$/.test(t)) qs.set('by', t);
+    }
+    if (qs.get('s') || qs.get('r') || qs.get('by')) try {
+      var u = new URL(location.href); ['s', 'r', 'by'].forEach(function (x) { u.searchParams.delete(x); });
+      history.replaceState(history.state, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash);
+    } catch (e) {}
+  })();
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
