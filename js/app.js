@@ -90,6 +90,11 @@
     v.addEventListener('click', function (k) { if (k.target.tagName !== 'IMG') close(); });
     v.querySelector('.pv-x').focus();
   });
+  /* small one-way messages to the order script, sent the same way as visits (an image request), which every phone browser lets through;
+     (the order script only reads these from plain web addresses, so no POST beacon is used) */
+  function beacon(u, leaving) {
+    try { var i = new Image(); i.src = u; (beacon.k = beacon.k || []).push(i); if (beacon.k.length > 20) beacon.k.shift(); } catch (e) {}
+  }
   function logoHTML() { return S.logo ? '<img class="logo-img" ' + oa(S.logo, 600, '200px', [400, 600]) + ' alt="' + esc(S.store_name) + '">' : esc(S.store_name || 'ORVISH'); }
   function waLink(txt) { var n = String(S.whatsapp_number || '').replace(/\D/g, ''); return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(txt || 'Hi, I need help with an order') : ''; }
 
@@ -280,7 +285,7 @@
       var k = code + '|' + result, now = Date.now(); if (couponLog.last === k && now - couponLog.t < 4000) return; couponLog.last = k; couponLog.t = now;
       var fm = $('#co-form'), fv = function (n) { return fm && fm.elements[n] ? String(fm.elements[n].value || '').trim() : ''; }, tt = totals();
       var q = { action: 'coupon_log', code: code, result: result, ok: good ? 1 : 0, how: how || '', email: (USER && USER.email) || fv('email') || saved('email'), name: (USER && USER.displayName) || fv('name') || saved('name'), phone: last10(fv('phone') || saved('phone')), items: tt.items, value: tt.sub || tt.total || 0, page: location.pathname, dev: store.get('orvish_did', '') };
-      fetch(S.order_webhook_url + '?' + Object.keys(q).map(function (x) { return x + '=' + encodeURIComponent(q[x]); }).join('&'), { mode: 'no-cors', keepalive: true }).catch(function () {});
+      beacon(S.order_webhook_url + '?' + Object.keys(q).map(function (x) { return x + '=' + encodeURIComponent(q[x]); }).join('&') + '&_=' + Date.now());
     } catch (e) {}
   }
   function applyCode(c, pending) {
@@ -843,12 +848,12 @@
       var css = new Promise(function (ok) { l.onload = ok; l.onerror = ok; }); document.head.appendChild(l);
       Promise.all([css, loadJS('/js/film.js?v=7')]).then(function () {
         /* how much of the film this visitor watched goes next to their Home visit in the Traffic Log: "Home (watched full - x2)" */
-        var fulls = 0, began = false, sentPart = false, tell = function (n) {
+        var fulls = 0, began = false, sentPart = false, tell = function (n, leaving) {
           try { if (!S.order_webhook_url || navigator.webdriver) return; var own = store.get('orvish_notrack', false) ? 1 : 0, sid = sessionStorage.getItem('orvish_sid') || ''; if (!sid) { var dd = store.get('orvish_did', '') || 'x'; sid = dd + '.' + (Math.random().toString(36) + '00000000').slice(2, 10); try { sessionStorage.setItem('orvish_sid', sid); } catch (e5) {} }
-            fetch(S.order_webhook_url + '?action=film&sid=' + encodeURIComponent(sid) + '&n=' + n + '&own=' + own + '&dev=' + (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop'), { mode: 'no-cors', keepalive: true }).catch(function () {}); } catch (x) {}
+            beacon(S.order_webhook_url + '?action=film&sid=' + encodeURIComponent(sid) + '&n=' + n + '&own=' + own + '&dev=' + (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop') + '&_=' + Date.now(), leaving); } catch (x) {}
         };
         slot.addEventListener('orvfilm', function (e) { if (e.detail.start) began = true; if (e.detail.full) { fulls++; tell(fulls); } });
-        var part = function () { if (began && !fulls && !sentPart) { sentPart = true; tell(0); } };
+        var part = function () { if (began && !fulls && !sentPart) { sentPart = true; tell(0, true); } };
         addEventListener('pagehide', part); document.addEventListener('visibilitychange', function () { if (document.hidden) part(); });
         var r = window.OrvFilm && OrvFilm.mount(slot, { site: S, products: P, film: FILM }, {
           img: function (p) { return oi(p.images[0], 400); }, logo: S.logo ? oi(S.logo, 400) : '', orig: function (p) { return p.images[0]; },
