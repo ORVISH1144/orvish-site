@@ -75,6 +75,21 @@
   if (HOVER) document.addEventListener('mouseover', function (e) { var a = e.target.closest && e.target.closest('a'); var h = a && a.querySelector('img[data-hov]'); if (h) { h.src = h.dataset.hov; h.removeAttribute('data-hov'); } });
   /* photos, fonts and the page script stay on the phone after the first visit (sw.js) */
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !/^\/admin/.test(location.pathname)) addEventListener('load', function () { setTimeout(function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }, 1500); });
+  /* review photos open in a viewer on the same page (a new tab has no way back inside WhatsApp, Instagram and on iPhones);
+     ✕, a tap on the dark area or the phone's back button closes it */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.rph'); if (!a) return;
+    e.preventDefault(); var src = a.getAttribute('href'); if (!src) return;
+    var v = document.createElement('div'); v.className = 'pview'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Customer photo');
+    v.innerHTML = '<button type="button" class="pv-x" aria-label="Close">&times;</button><img alt="Customer photo" src="' + esc(src) + '">';
+    document.body.appendChild(v); document.body.classList.add('pv-open');
+    var closed = false, close = function (fromBack) { if (closed) return; closed = true; v.remove(); document.body.classList.remove('pv-open'); removeEventListener('popstate', onBack); document.removeEventListener('keydown', onKey); if (!fromBack && history.state && history.state.pv) history.back(); };
+    var onBack = function () { close(true); }, onKey = function (k) { if (k.key === 'Escape') close(); };
+    try { history.pushState({ pv: 1 }, ''); } catch (x) {}
+    addEventListener('popstate', onBack); document.addEventListener('keydown', onKey);
+    v.addEventListener('click', function (k) { if (k.target.tagName !== 'IMG') close(); });
+    v.querySelector('.pv-x').focus();
+  });
   function logoHTML() { return S.logo ? '<img class="logo-img" ' + oa(S.logo, 600, '200px', [400, 600]) + ' alt="' + esc(S.store_name) + '">' : esc(S.store_name || 'ORVISH'); }
   function waLink(txt) { var n = String(S.whatsapp_number || '').replace(/\D/g, ''); return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(txt || 'Hi, I need help with an order') : ''; }
 
@@ -829,8 +844,8 @@
       Promise.all([css, loadJS('/js/film.js?v=7')]).then(function () {
         /* how much of the film this visitor watched goes next to their Home visit in the Traffic Log: "Home (watched full - x2)" */
         var fulls = 0, began = false, sentPart = false, tell = function (n) {
-          try { if (!S.order_webhook_url || store.get('orvish_notrack', false) || navigator.webdriver) return; var sid = sessionStorage.getItem('orvish_sid') || ''; if (!sid) return;
-            fetch(S.order_webhook_url + '?action=film&sid=' + encodeURIComponent(sid) + '&n=' + n, { mode: 'no-cors', keepalive: true }).catch(function () {}); } catch (x) {}
+          try { if (!S.order_webhook_url || navigator.webdriver) return; var own = store.get('orvish_notrack', false) ? 1 : 0, sid = sessionStorage.getItem('orvish_sid') || ''; if (!sid) { var dd = store.get('orvish_did', '') || 'x'; sid = dd + '.' + (Math.random().toString(36) + '00000000').slice(2, 10); try { sessionStorage.setItem('orvish_sid', sid); } catch (e5) {} }
+            fetch(S.order_webhook_url + '?action=film&sid=' + encodeURIComponent(sid) + '&n=' + n + '&own=' + own + '&dev=' + (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop'), { mode: 'no-cors', keepalive: true }).catch(function () {}); } catch (x) {}
         };
         slot.addEventListener('orvfilm', function (e) { if (e.detail.start) began = true; if (e.detail.full) { fulls++; tell(fulls); } });
         var part = function () { if (began && !fulls && !sentPart) { sentPart = true; tell(0); } };

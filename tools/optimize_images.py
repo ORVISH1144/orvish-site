@@ -127,3 +127,42 @@ for f in glob.glob(SHARE + '/*.jpg'):
     if os.path.basename(f) not in keep_share: os.remove(f)
 json.dump(stamps, open(stamp_file, 'w'), indent=0)
 print('share pictures made:', made_share)
+
+# ---------- small copies for emails (email apps cannot use WebP everywhere, and the originals are several MB) ----------
+# images/mail/<name>-160.jpg (order lines), -600.jpg (product cards), -1000.jpg (offer banners); transparent photos on the cream colour.
+# The logo becomes images/mail/logo.png (480 px wide, transparency kept).
+MAIL = 'images/mail'; os.makedirs(MAIL, exist_ok=True); made_mail = 0; keep_mail = {'logo.png'}
+for f in sorted(glob.glob(SRC + '/*')):
+    if not re.search(r'\.(png|jpe?g|webp)$', f, re.I): continue
+    s = slug(os.path.splitext(os.path.basename(f))[0])
+    outs = {w: f'{MAIL}/{s}-{w}.jpg' for w in (160, 600, 1000)}; keep_mail.update(os.path.basename(o) for o in outs.values())
+    h = hashlib.sha1(open(f, 'rb').read()).hexdigest() + '|mail-v2'
+    if stamps.get('mail:' + s) == h and all(os.path.exists(o) for o in outs.values()): continue
+    try:
+        im = Image.open(f)
+        if im.mode in ('RGBA', 'LA', 'P'):
+            im = im.convert('RGBA'); bg = Image.new('RGB', im.size, (241, 236, 225)); bg.paste(im, mask=im.split()[3]); im = bg
+        else: im = im.convert('RGB')
+        for w, o in outs.items():
+            x = im if im.width <= w else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+            x.save(o, 'JPEG', quality=72 if w > 600 else (78 if w > 160 else 85), optimize=True, progressive=True)
+        stamps['mail:' + s] = h; made_mail += 1
+    except Exception as e: print('mail copy not made for', f, e)
+try:
+    st = json.load(open('data/site.json', encoding='utf8')); em = {}
+    try: em = json.load(open('data/emails.json', encoding='utf8'))
+    except Exception: pass
+    lg = em.get('logo') or st.get('logo') or ''
+    lsrc = os.path.join(SRC, os.path.basename(unquote(lg))) if lg.startswith('/images/uploads/') else ''
+    if lsrc and os.path.exists(lsrc):
+        lh = hashlib.sha1(open(lsrc, 'rb').read()).hexdigest() + '|logo-v1'
+        if stamps.get('mail:logo') != lh or not os.path.exists(MAIL + '/logo.png'):
+            im = Image.open(lsrc).convert('RGBA'); bb = im.getbbox()
+            if bb: im = im.crop(bb)
+            if im.width > 480: im = im.resize((480, round(im.height * 480 / im.width)), Image.LANCZOS)
+            im.save(MAIL + '/logo.png', 'PNG', optimize=True); stamps['mail:logo'] = lh; made_mail += 1
+except Exception as e: print('mail logo not made:', e)
+for f in glob.glob(MAIL + '/*'):
+    if os.path.basename(f) not in keep_mail: os.remove(f)
+json.dump(stamps, open(stamp_file, 'w'), indent=0)
+print('mail pictures made:', made_mail)

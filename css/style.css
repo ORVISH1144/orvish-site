@@ -1196,3 +1196,8 @@ main>.crumbs a{text-decoration:none;color:#14211f}main>.crumbs a:last-child{colo
 
 /* account: last view shown at once while the login system loads */
 #acct-body.snap{pointer-events:none}
+/* review photo viewer */
+.pview{position:fixed;inset:0;z-index:9999;background:rgba(9,20,18,.92);display:flex;align-items:center;justify-content:center;padding:56px 14px 24px}
+.pview img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.pview .pv-x{position:absolute;top:10px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(241,236,225,.5);background:rgba(9,45,41,.8);color:#f1ece1;font:300 30px/1 system-ui,sans-serif;cursor:pointer}
+body.pv-open{overflow:hidden}
