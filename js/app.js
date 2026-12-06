@@ -850,7 +850,7 @@
         /* how much of the film this visitor watched goes next to their Home visit in the Traffic Log: "Home (watched full - x2)" */
         var fulls = 0, began = false, sentPart = false, tell = function (n, leaving) {
           try { if (!S.order_webhook_url || navigator.webdriver) return; var own = store.get('orvish_notrack', false) ? 1 : 0, sid = sessionStorage.getItem('orvish_sid') || ''; if (!sid) { var dd = store.get('orvish_did', '') || 'x'; sid = dd + '.' + (Math.random().toString(36) + '00000000').slice(2, 10); try { sessionStorage.setItem('orvish_sid', sid); } catch (e5) {} }
-            beacon(S.order_webhook_url + '?action=film&sid=' + encodeURIComponent(sid) + '&n=' + n + '&own=' + own + '&dev=' + (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop') + '&_=' + Date.now(), leaving); } catch (x) {}
+            beacon(S.order_webhook_url + '?action=film&vid=' + encodeURIComponent(sid) + '&n=' + n + '&own=' + own + '&dev=' + (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop') + '&_=' + Date.now(), leaving); } catch (x) {}
         };
         slot.addEventListener('orvfilm', function (e) { if (e.detail.start) began = true; if (e.detail.full) { fulls++; tell(fulls); } });
         var part = function () { if (began && !fulls && !sentPart) { sentPart = true; tell(0, true); } };
